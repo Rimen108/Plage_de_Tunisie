@@ -1,3 +1,5 @@
+/// Météo de la mer et du ciel pour une plage (données envoyées par le serveur).
+/// Les textes affichés (« 0,4 m », « Mer calme »…) sont produits dans Textes.
 class MeteoMarine {
   final double hauteurVagues; // en mètres
   final double periode; // en secondes
@@ -13,18 +15,13 @@ class MeteoMarine {
     required this.uv,
   });
 
-  String get vaguesTexte =>
-      '${hauteurVagues.toStringAsFixed(1).replaceAll('.', ',')} m';
-
-  String get eauTexte => '${temperatureEau.round()} °C';
-
-  String get ventTexte => '$vent km/h';
-
-  /// État de la mer résumé en quelques mots, selon la hauteur des vagues.
-  String get etatMer {
-    if (hauteurVagues < 0.5) return 'Mer calme';
-    if (hauteurVagues < 1.0) return 'Mer peu agitée';
-    if (hauteurVagues < 1.5) return 'Mer agitée';
-    return 'Mer dangereuse';
+  factory MeteoMarine.fromJson(Map<String, dynamic> json) {
+    return MeteoMarine(
+      hauteurVagues: (json['hauteur_vagues'] as num).toDouble(),
+      periode: (json['periode'] as num).toDouble(),
+      temperatureEau: (json['temperature_eau'] as num).toDouble(),
+      vent: (json['vent'] as num).toInt(),
+      uv: (json['uv'] as num).toInt(),
+    );
   }
 }

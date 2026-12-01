@@ -1,0 +1,8 @@
+Photos de plages (optionnel)
+============================
+Déposez ici une photo par plage, nommée d'après l'identifiant de la plage
+(champ "id" du serveur) : 1.jpg, 2.jpg, 3.jpg, ...
+
+Si le fichier existe, l'application l'affiche. Sinon, elle affiche une
+illustration méditerranéenne dessinée par le code (aucune image cassée).
+La photo d'en-tête de l'accueil se place dans assets/images/hero.jpg.

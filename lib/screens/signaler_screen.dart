@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../data/options.dart';
 import '../models/plage.dart';
 import '../models/signalement.dart';
-import '../widgets/plage_visuel.dart';
-import 'confirmation_screen.dart';
+import '../providers/langue_provider.dart';
+import '../theme/chatt_theme.dart';
+import '../widgets/apparition.dart';
+import '../widgets/bouton_chatt.dart';
+import '../widgets/section_title.dart';
+import '../widgets/signalement_card.dart';
 
+/// Formulaire de signalement (EF3) : type, niveau, date et commentaire.
+/// L'écran renvoie un signalement non envoyé à DetailScreen, qui se charge du POST.
 class SignalerScreen extends StatefulWidget {
   final Plage plage;
 
@@ -15,218 +23,415 @@ class SignalerScreen extends StatefulWidget {
 }
 
 class _SignalerScreenState extends State<SignalerScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _dateCtrl = TextEditingController();
-  final _commentaireCtrl = TextEditingController();
+  final _formulaire = GlobalKey<FormState>();
+  final _commentaire = TextEditingController();
   String _type = iconesSignalement.keys.first;
-  double _niveau = 3;
-  late DateTime _dateHeure;
-
-  @override
-  void initState() {
-    super.initState();
-    _dateHeure = DateTime.now();
-    _dateCtrl.text = Signalement.formaterDateHeure(_dateHeure);
-  }
+  int _niveau = 3;
+  DateTime _date = DateTime.now();
 
   @override
   void dispose() {
-    _dateCtrl.dispose();
-    _commentaireCtrl.dispose();
+    _commentaire.dispose();
     super.dispose();
+  }
+
+  /// Un constat ne peut pas être daté dans le futur, ni plus de 6 h en arrière :
+  /// le serveur ne garde un signalement visible que 6 h après sa date.
+  String? get _erreurDate {
+    final maintenant = DateTime.now();
+    if (_date.isAfter(maintenant)) return 'signaler.date_future';
+    if (_date.isBefore(maintenant.subtract(const Duration(hours: 6)))) {
+      return 'signaler.date_ancienne';
+    }
+    return null;
   }
 
   Future<void> _choisirDateHeure() async {
     final maintenant = DateTime.now();
-    final date = await showDatePicker(
+    final jour = await showDatePicker(
       context: context,
-      initialDate: _dateHeure,
-      firstDate: maintenant.subtract(const Duration(days: 7)),
+      initialDate: _date.isAfter(maintenant) ? maintenant : _date,
+      firstDate: DateTime(2020),
       lastDate: maintenant,
-      helpText: 'Date du constat',
     );
-    if (date == null) return;
-    if (!mounted) return;
+    if (jour == null || !mounted) return;
 
     final heure = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_dateHeure),
+      initialTime: TimeOfDay.fromDateTime(_date),
     );
-    if (heure == null) return;
+    if (heure == null || !mounted) return;
 
     setState(() {
-      _dateHeure =
-          DateTime(date.year, date.month, date.day, heure.hour, heure.minute);
-      _dateCtrl.text = Signalement.formaterDateHeure(_dateHeure);
+      _date = DateTime(jour.year, jour.month, jour.day, heure.hour, heure.minute);
     });
   }
 
   void _envoyer() {
-    final signalement = Signalement(
-      plageId: widget.plage.id,
-      type: _type,
-      niveau: _niveau.round(),
-      dateHeure: _dateHeure,
-      commentaire: _commentaireCtrl.text.trim(),
-    );
-
-   
-   Navigator.pushReplacement(
+    if (!_formulaire.currentState!.validate() || _erreurDate != null) return;
+    Navigator.pop(
       context,
-      MaterialPageRoute(
-        builder: (context) => ConfirmationScreen(
-          plage: widget.plage,
-          signalement: signalement,
-        ),
+      Signalement(
+        plageId: widget.plage.id,
+        type: _type,
+        niveau: _niveau,
+        dateHeure: _date,
+        commentaire: _commentaire.text.trim(),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.watch<LangueProvider>().textes;
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
+    final erreurDate = _erreurDate;
+    final marge = Chatt.margeLaterale(MediaQuery.sizeOf(context).width, contenu: 760);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Signaler')),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(
+        title: Text(t['signaler.titre_ecran']),
+        titleTextStyle: theme.textTheme.titleLarge,
+      ),
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Form(
+          key: _formulaire,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(marge, 4, marge, 40),
             children: [
-              Row(
-                children: [
-                  const PlageVisuel(largeur: 56, hauteur: 56, rayon: 12),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Apparition(
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: Chatt.degradeOcean,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: Chatt.ombreDouce(Chatt.ocean),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.flag_rounded, color: Chatt.corail),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.plage.nom,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              t['signaler.intro'],
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 13,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // --- Type de signalement ---
+              SectionTitle(titre: t['signaler.type']),
+              LayoutBuilder(
+                builder: (context, contraintes) {
+                  final colonnes = contraintes.maxWidth >= 560 ? 4 : 2;
+                  const ecart = 12.0;
+                  final largeur = (contraintes.maxWidth - ecart * (colonnes - 1)) / colonnes;
+                  return Wrap(
+                    spacing: ecart,
+                    runSpacing: ecart,
+                    children: [
+                      for (final entree in iconesSignalement.entries)
+                        SizedBox(
+                          width: largeur,
+                          child: _TuileType(
+                            icone: entree.value,
+                            label: t[entree.key],
+                            actif: _type == entree.key,
+                            onTap: () => setState(() => _type = entree.key),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+
+              // --- Niveau ---
+              SectionTitle(titre: t['signaler.niveau']),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: Chatt.ombreDouce(),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        for (var i = 1; i <= 5; i++)
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsetsDirectional.only(end: i == 5 ? 0 : 8),
+                              child: _CaseNiveau(
+                                niveau: i,
+                                actif: i <= _niveau,
+                                selectionne: i == _niveau,
+                                onTap: () => setState(() => _niveau = i),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          widget.plage.nom,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
+                          t['faible'],
+                          style: const TextStyle(color: Chatt.texteDoux, fontSize: 12.5),
                         ),
                         Text(
-                          widget.plage.gouvernorat,
-                          style: TextStyle(color: cs.onSurfaceVariant),
+                          t['tres_fort'],
+                          style: const TextStyle(color: Chatt.texteDoux, fontSize: 12.5),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
 
-              // Champ 1 : choix du type
-              Text('Type de signalement',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final type in iconesSignalement.keys)
-                    ChoiceChip(
-                      avatar: Icon(iconesSignalement[type]),
-                      label: Text(type),
-                      showCheckmark: false,
-                      selected: _type == type,
-                      onSelected: (_) {
-                        setState(() {
-                          _type = type;
-                        });
-                      },
+              // --- Date et heure ---
+              SectionTitle(titre: t['signaler.date']),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                elevation: 0,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: _choisirDateHeure,
+                  child: Ink(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: erreurDate == null ? const Color(0xFFE2E6E4) : Chatt.corail,
+                        width: erreurDate == null ? 1 : 1.5,
+                      ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Champ 2 : curseur du niveau
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('Niveau',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                  Text(
-                    '${_niveau.round()} / 5',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: cs.primary,
-                      fontWeight: FontWeight.bold,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Chatt.turquoise.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.event_rounded, color: Chatt.turquoise),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                Signalement.formaterDateHeure(_date),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Chatt.ocean,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                erreurDate == null ? t['signaler.date_aide'] : t[erreurDate],
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: erreurDate == null
+                                      ? Chatt.texteDoux
+                                      : const Color(0xFFC0392B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.edit_calendar_rounded, color: Chatt.texteDoux),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: _niveau,
-                min: 1,
-                max: 5,
-                divisions: 4,
-                label: _niveau.round().toString(),
-                onChanged: (valeur) {
-                  setState(() {
-                    _niveau = valeur;
-                  });
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Faible',
-                      style: TextStyle(color: cs.onSurfaceVariant)),
-                  Text('Très fort',
-                      style: TextStyle(color: cs.onSurfaceVariant)),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Champ 3 : date et heure
-              TextFormField(
-                controller: _dateCtrl,
-                readOnly: true,
-                onTap: _choisirDateHeure,
-                decoration: InputDecoration(
-                  labelText: 'Date et heure',
-                  prefixIcon: const Icon(Icons.calendar_month_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
 
-              // Champ 4 : commentaire
+              // --- Commentaire ---
+              SectionTitle(titre: t['signaler.commentaire']),
               TextFormField(
-                controller: _commentaireCtrl,
-                maxLines: 4,
+                controller: _commentaire,
+                minLines: 4,
+                maxLines: 6,
                 maxLength: 200,
+                textInputAction: TextInputAction.newline,
                 decoration: InputDecoration(
-                  labelText: 'Commentaire',
+                  hintText: t['signaler.commentaire_aide'],
                   alignLabelWithHint: true,
-                  helperText: 'Décrivez ce que vous avez constaté',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
                 ),
+                validator: (valeur) =>
+                    (valeur ?? '').trim().length < 10 ? t['signaler.commentaire_erreur'] : null,
+              ),
+
+              const SizedBox(height: 24),
+              BoutonChatt.corail(
+                label: t['envoyer'],
+                icone: Icons.send_rounded,
+                pleineLargeur: true,
+                onPressed: _envoyer,
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: FilledButton.icon(
-            onPressed: _envoyer,
-            icon: const Icon(Icons.send),
-            label: const Text('Envoyer'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
+    );
+  }
+}
+
+/// Tuile de choix du type de signalement (icône + libellé).
+class _TuileType extends StatelessWidget {
+  final IconData icone;
+  final String label;
+  final bool actif;
+  final VoidCallback onTap;
+
+  const _TuileType({
+    required this.icone,
+    required this.label,
+    required this.actif,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: actif,
+      label: label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: actif ? Chatt.ocean : Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: actif ? Chatt.ocean : const Color(0xFFE2E6E4)),
+          boxShadow: actif ? Chatt.ombreDouce(Chatt.ocean) : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icone, size: 28, color: actif ? Chatt.aqua : Chatt.ocean),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 13,
+                      color: actif ? Colors.white : Chatt.marine,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Case de niveau de 1 à 5 : se colore selon la gravité (turquoise, ambre, corail).
+class _CaseNiveau extends StatelessWidget {
+  final int niveau;
+  final bool actif;
+  final bool selectionne;
+  final VoidCallback onTap;
+
+  const _CaseNiveau({
+    required this.niveau,
+    required this.actif,
+    required this.selectionne,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final couleur = couleurNiveau(niveau);
+
+    return Semantics(
+      button: true,
+      selected: selectionne,
+      label: '$niveau / 5',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        height: selectionne ? 58 : 50,
+        decoration: BoxDecoration(
+          color: actif ? couleur : const Color(0xFFF0F2F1),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: selectionne
+              ? [
+                  BoxShadow(
+                    color: couleur.withValues(alpha: 0.4),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Center(
+              child: Text(
+                '$niveau',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: selectionne ? 20 : 17,
+                  color: actif ? Colors.white : Chatt.texteDoux,
+                ),
+              ),
             ),
           ),
         ),

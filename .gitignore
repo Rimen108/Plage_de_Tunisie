@@ -46,3 +46,16 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local environment and generated files
+backend/.env
+backend/node_modules/
+backend/data_backup/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Backup files
+*.backup
+*.backup-*
+*.bak

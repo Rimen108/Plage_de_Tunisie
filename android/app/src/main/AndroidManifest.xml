@@ -1,8 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Indispensable : l'application appelle le backend (API REST). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="chatt"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <!-- usesCleartextTraffic : le backend de dÃ©veloppement tourne en http
+             (http://10.0.2.2:3000 depuis l'Ã©mulateur). Ã€ retirer si l'API passe en https. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -43,3 +49,4 @@
         </intent>
     </queries>
 </manifest>
+
