@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../services/api_avance_service.dart';
 
 class ItinerairePlageSection extends StatefulWidget {
@@ -215,4 +215,3 @@ class _ItinerairePlageSectionState extends State<ItinerairePlageSection> {
     );
   }
 }
-

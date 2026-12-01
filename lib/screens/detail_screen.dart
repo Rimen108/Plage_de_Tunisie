@@ -1,4 +1,4 @@
-﻿import '../widgets/itineraire_plage_section.dart';
+import '../widgets/itineraire_plage_section.dart';
 import '../widgets/decouverte_plage_section.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -611,4 +611,3 @@ class _Entete extends StatelessWidget {
     );
   }
 }
-

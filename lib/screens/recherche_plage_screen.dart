@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../services/api_avance_service.dart';
 
@@ -325,4 +325,3 @@ class _RecherchePlageScreenState extends State<RecherchePlageScreen> {
     );
   }
 }
-

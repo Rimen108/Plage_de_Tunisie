@@ -1,4 +1,4 @@
-﻿import '../widgets/nouvelles_fonctionnalites.dart';
+import '../widgets/nouvelles_fonctionnalites.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -175,5 +175,3 @@ class _Panneau extends StatelessWidget {
     );
   }
 }
-
-

@@ -1,4 +1,4 @@
-﻿import 'dart:ui' show PointerDeviceKind;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 
@@ -371,6 +371,3 @@ class CentreLargeur extends StatelessWidget {
   }
 
 }
-
-
-

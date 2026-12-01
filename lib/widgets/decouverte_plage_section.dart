@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/photo_plage.dart';
 import '../models/lieu_externe.dart';
@@ -176,4 +176,3 @@ class _DecouvertePlageSectionState extends State<DecouvertePlageSection> {
     );
   }
 }
-
