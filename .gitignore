@@ -46,3 +46,20 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Chatt backend : données générées au lancement (signalements et cache météo)
+backend/data/signalements.json
+backend/data/cache_meteo.json
+backend/node_modules/
+
+# Local environment and generated files
+backend/.env
+backend/node_modules/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Backup files
+*.backup
+*.backup-*
+*.bak

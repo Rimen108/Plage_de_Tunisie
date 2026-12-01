@@ -1,9 +1,17 @@
 {
   "name": "chatt-backend",
-  "version": "0.1.0",
-  "description": "Backend minimal de Chatt — Plages de Tunisie (jalon J1)",
+  "version": "1.0.0",
+  "description": "Backend REST de Chatt - Plages de Tunisie",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test:db": "node test-db.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.11"
   }
 }
